@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S-T行为识别系统 - 行为识别</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/element-ui/2.15.13/theme-chalk/index.css" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/vue/2.6.14/vue.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/element-ui/2.15.13/index.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/socket.io/4.0.1/socket.io.min.js"></script>
+    <style>
+        /* 复用基础样式 */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .header {
+            background: #0066ff;
+            color: white;
+            padding: 0 15px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .nav-menu {
+            display: flex;
+            gap: 15px;
+            margin-left: 20px;
+        }
+        .nav-item {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        .nav-item:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .nav-item.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .main-content {
+            padding: 20px;
+            background: #f5f7fa;
+            min-height: calc(100vh - 60px);
+        }
+        /* 识别页面特定样式 */
+        .detection-container {
+            background: white;
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .detection-controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .result-table {
+            margin-top: 20px;
+        }
+        .detection-stats {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+        .left-panel {
+            border: 1px solid #e0e6ed;
+            border-radius: 8px;
+            padding: 24px 20px 20px 20px;
+            margin-bottom: 20px;
+            background: #f6faff;
+            min-height: 400px;
+            box-shadow: 0 2px 8px 0 rgba(0,0,0,0.04);
+        }
+        .model-info {
+            margin-bottom: 24px;
+        }
+        .model-title {
+            color: #0066ff;
+            margin-bottom: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+        .left-panel ul {
+            margin: 0;
+            padding-left: 20px;
+            color: #222;
+            font-size: 15px;
+            line-height: 1.8;
+            list-style-type: disc;
+        }
+        .left-panel li {
+            margin-bottom: 4px;
+            word-break: break-all;
+        }
+        .scene-selector {
+            margin-bottom: 16px;
+        }
+        .slice-selector {
+            margin-bottom: 16px;
+        }
+        .dual-videos-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 16px;
+        }
+        .dual-video-wrapper {
+            flex: 1;
+            background: #000;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            height: auto;
+            min-height: 480px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .dual-video-wrapper img, .dual-video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+            display: block;
+        }
+        .dual-video-title {
+            color: #222;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            background: rgba(255,255,255,0.85);
+            box-shadow: 0 2px 8px 0 rgba(0,0,0,0.08);
+            border-bottom-left-radius: 4px;
+            border-bottom-right-radius: 4px;
+            margin-top: -5px;
+            letter-spacing: 2px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .slice-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 10px;
+        }
+        .slice-info-table .el-table th, .slice-info-table .el-table td {
+            text-align: center;
+        }
+        .slice-info-table .el-table th {
+            background: #e6f0ff !important;
+            color: #222 !important;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        /* 强制提升优先级，确保表头背景色生效 */
+        .slice-info-table >>> .el-table__header th,
+        .slice-info-table .el-table__header th {
+            background: #f4ecfb !important; /* Update table header to light purple */
+            color: #222 !important;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        /* ------------------ 新增蓝紫色主题与跳动动画 ------------------ */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            box-shadow: 0 4px 15px rgba(118, 75, 162, 0.3) !important;
+        }
+        .nav-item {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .nav-item:hover {
+            color: white !important;
+            background: rgba(255, 255, 255, 0.2) !important;
+            transform: translateY(-3px);
+        }
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.25) !important;
+            font-weight: bold;
+        }
+        .main-content {
+            background: #f4f4f8 !important;
+        }
+        .el-button--primary {
+            background-color: #764ba2 !important;
+            border-color: #764ba2 !important;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        }
+        .el-button--primary:hover {
+            background-color: #8e68b3 !important;
+            border-color: #8e68b3 !important;
+            transform: translateY(-3px) !important;
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.4) !important;
+        }
+        
+        /* 多容器独立卡片及跳动动画效果 */
+        .animate-box {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .animate-box:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 16px 32px rgba(118, 75, 162, 0.15);
+        }
+        /* 移除旧的白色背景防止双重背景 */
+        .detection-container {
+            background: transparent !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            margin-bottom: 0 !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <div class="header-left">
+                <h2>S-T行为识别系统</h2>
+                <div class="nav-menu">
+                    <!-- model page removed -->
+                    <a href="/video" class="nav-item" :class="{ active: currentPage === 'video' }">
+                        📥视频导入
+                    </a>
+                    <a href="/detection" class="nav-item" :class="{ active: currentPage === 'detection' }">
+                        🔍行为识别
+                    </a>
+                    <a href="/analysis" class="nav-item" :class="{ active: currentPage === 'analysis' }">
+                        📈S-T分析
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <el-row :gutter="20">
+                <el-col :span="24">
+                    <div class="detection-container">
+                        <!-- 第一容器：控制面板 -->
+                        <div class="animate-box">
+                            <!-- 场景选择 -->
+                            <div class="scene-selector" style="display: flex; align-items: center; margin-bottom: 16px;">
+                                <span style="min-width: 70px; font-weight: bold; color: #333;">场景选择：</span>
+                                <el-select v-model="selectedScene" placeholder="请选择场景" @change="handleSceneChange" style="flex:1; margin-left: 12px;">
+                                    <el-option
+                                        v-for="scene in scenes"
+                                        :key="scene"
+                                        :label="scene"
+                                        :value="scene">
+                                    </el-option>
+                                </el-select>
+                            </div>
+                            <!-- 切片时长选择 -->
+                            <div class="slice-selector" style="display: flex; align-items: center; margin-bottom: 16px;">
+                                <span style="min-width: 70px; font-weight: bold; color: #333;">切片时长：</span>
+                                <el-select v-model="sliceDuration" placeholder="切片时长" @change="handleSliceChange" style="flex:1; margin-left: 12px;">
+                                    <el-option v-for="d in sliceOptions" :key="d" :label="d+'秒'" :value="d"></el-option>
+                                </el-select>
+                            </div>
+                            <!-- 上一帧/下一帧按钮 -->
+                        <div class="slice-controls">
+                            <el-button @click="prevSlice" :disabled="!canPrevSlice">上一帧</el-button>
+                            <span>第 {{ currentSliceIndex+1 }} / {{ totalSlices }} 段</span>
+                            <el-button @click="nextSlice" :disabled="!canNextSlice">下一帧</el-button>
+                        </div>
+                        </div>
+
+                        <!-- 第二容器：双视角图片/视频 -->
+                        <div class="animate-box">
+                            <div style="text-align:center;font-size:18px;font-weight:bold;margin-bottom:10px;color:#333;">
+                                双视角预览
+                            </div>
+                            <div class="dual-videos-container" v-if="selectedScene">
+                                <div class="dual-video-wrapper">
+                                    <img
+                                        :src="currentSliceImagePath"
+                                        alt="教师视角"
+                                        style="width:100%;height:100%;object-fit:contain;background:#000;border-radius:8px;"
+                                        @error="onImageError"
+                                    />
+                                    <div class="dual-video-title">教师视角</div>
+                                </div>
+                                <div class="dual-video-wrapper">
+                                    <video
+                                        ref="studentVideo"
+                                        :src="studentVideo"
+                                        @loadedmetadata="syncVideos"
+                                        @seeked="syncVideos"
+                                        :controls="false"
+                                        controlslist="nodownload noplaybackrate nofullscreen"
+                                        disablePictureInPicture
+                                        preload="auto"
+                                        webkit-playsinline
+                                        playsinline
+                                        style="border-radius:8px;"
+                                    >
+                                        <source :src="studentVideo" type="video/mp4">
+                                        您的浏览器不支持HTML5视频
+                                    </video>
+                                    <div class="dual-video-title">学生视角</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 第三容器：S-T行为标注表格区域 -->
+                        <div class="animate-box" style="margin-top: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="font-size: 18px; font-weight: bold; color: #764ba2;">S-T行为标注</span>
+                                <el-button type="primary" size="small" @click="exportAnnotations">数据导出</el-button>
+                            </div>
+                            <el-table :data="[currentSliceRow]" border style="width: 100%;" class="slice-info-table">
+                                <el-table-column prop="videoName" label="场景名称" align="center"></el-table-column>
+                                <el-table-column prop="sliceTime" label="切片时间" align="center"></el-table-column>
+                                <el-table-column label="YOLO小模型(参考)" align="center" min-width="150">
+                                    <template slot-scope="scope">
+                                        <span style="color: #666; font-size: 13px;">{{ scope.row.yoloAction || '模型分析中...' }}</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="S-T行为" align="center">
+                                    <template slot-scope="scope">
+                                        <el-select v-model="currentSliceRow.stType" placeholder="请选择" style="width: 80px;">
+                                            <el-option label="S" value="S"></el-option>
+                                            <el-option label="T" value="T"></el-option>
+                                        </el-select>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="识别行为" align="center">
+                                    <template slot-scope="scope">
+                                        <el-select v-model="currentSliceRow.actionType" placeholder="请选择" style="width: 120px;">
+                                            <el-option label="教师讲授" value="教师讲授"></el-option>
+                                            <el-option label="教师板书" value="教师板书"></el-option>
+                                            <el-option label="教师演示" value="教师演示"></el-option>
+                                            <el-option label="教师提问" value="教师提问"></el-option>
+                                            <el-option label="教师点名" value="教师点名"></el-option>
+                                            <el-option label="学生回答问题" value="学生回答问题"></el-option>
+                                            <el-option label="学生朗读" value="学生朗读"></el-option>
+                                            <el-option label="学生提问" value="学生提问"></el-option>
+                                            <el-option label="学生练习" value="学生练习"></el-option>
+                                            <el-option label="学生讨论" value="学生讨论"></el-option>
+                                            <el-option label="不听讲行为" value="不听讲行为"></el-option>
+                                            <el-option label="其他" value="其他"></el-option>
+                                        </el-select>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </div>
+
+                        <!-- 步骤导航按钮区域，增加上边距，与操作区域分开 -->
+                        <div style="display: flex; justify-content: center; margin-top: 80px; padding-top: 20px; border-top: 1px solid #e0e6ed;">
+                            <el-button
+                                type="primary"
+                                @click="goPrevPage"
+                            >上一步</el-button>
+                            <el-button
+                                type="primary"
+                                style="margin-left: 16px;"
+                                @click="checkAndGoNext"
+                            >下一步</el-button>
+                        </div>
+                    </div>
+                </el-col>
+            </el-row>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data() {
+                return {
+                    currentPage: 'detection',
+                    socket: null,
+                    isConnected: false,
+                    isDetecting: false,
+                    currentFrame: '',
+                    currentFrameCount: 0,
+                    frameInterval: 5,
+                    detectionResults: [],
+                    scenes: [],
+                    selectedScene: '',
+                    teacherVideo: '',
+                    studentVideo: '',
+                    sliceOptions: [6, 12, 18, 24, 30],
+                    sliceDuration: 6,
+                    currentSliceIndex: 0,
+                    totalSlices: 0,
+                    videoDuration: 0,
+                    sliceInfoRow: {
+                        videoName: '',
+                        sliceTime: '',
+                        stType: '',
+                        actionType: ''
+                    },
+                    sliceInfoTable: [],
+                    imageBasePath: '/static/demo'
+                }
+            },
+            mounted() {
+                this.initSocket();
+                this.loadScenes();
+                this.updateTotalSlices();
+                this.$nextTick(() => {
+                    this.fetchModelForCurrentSlice();
+                });
+            },
+            methods: {
+                initSocket() {
+                    this.socket = io();
+                    this.socket.on('connect', () => {
+                        this.isConnected = true;
+                        this.$message.success('WebSocket连接成功');
+                    });
+                    this.socket.on('disconnect', () => {
+                        this.isConnected = false;
+                        this.$message.error('WebSocket连接断开');
+                    });
+                    this.socket.on('frame_update', (data) => {
+                        this.currentFrame = data.frame;
+                        this.detectionResults = data.actions;
+                        this.currentFrameCount = data.frame_count;
+                    });
+                },
+                startDetection() {
+                    if (this.isDetecting) {
+                        this.stopDetection();
+                    } else {
+                        this.$http.post('/api/start_detection', {
+                            frame_interval: this.frameInterval
+                        }).then(response => {
+                            if (response.data.success) {
+                                this.isDetecting = true;
+                                this.$message.success('开始识别');
+                            }
+                        }).catch(error => {
+                            this.$message.error('启动识别失败：' + error.message);
+                        });
+                    }
+                },
+                stopDetection() {
+                    this.$http.post('/api/stop_detection').then(() => {
+                        this.isDetecting = false;
+                        this.$message.success('停止识别');
+                    });
+                },
+                nextFrame() {
+                    this.$http.post('/api/next_frame');
+                },
+                exportResults() {
+                    window.location.href = '/api/export_data';
+                },
+                loadScenes() {
+                    fetch('/api/get_scenes')
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                // 添加排序：将"小学语文"放在最上面
+                                this.scenes = data.scenes.sort((a, b) => {
+                                    if (a === '小学语文') return -1;
+                                    if (b === '小学语文') return 1;
+                                    return 0;
+                                });
+                                if (this.scenes.length > 0) {
+                                    this.selectedScene = this.scenes[0];
+                                    this.handleSceneChange(this.selectedScene);
+                                }
+                            }
+                        });
+                },
+                handleSceneChange(scene) {
+                    if (!scene) return;
+                    
+                    // 使用本地路径而不是外部CDN
+                    this.teacherVideo = `/static/demo/${scene}/${scene}-T视角.mp4`;
+                    this.studentVideo = `/static/demo/${scene}/${scene}-S视角.mp4`;
+                    
+                    this.videoDuration = 0;
+                    this.currentSliceIndex = 0;
+                    this.updateTotalSlices();
+                    this.$nextTick(() => {
+                        this.fetchModelForCurrentSlice();
+                    });
+                },
+                handleSliceChange() {
+                    this.currentSliceIndex = 0;
+                    this.updateTotalSlices();
+                    this.$nextTick(() => {
+                        this.fetchModelForCurrentSlice();
+                    });
+                },
+                onTeacherVideoLoaded(e) {
+                    const video = e.target;
+                    console.log('视频时长：', video.duration);
+                    this.videoDuration = video.duration || 0;
+                    this.updateTotalSlices();
+                },
+                updateTotalSlices() {
+                    if (!this.selectedScene || !this.sliceDuration) {
+                        this.totalSlices = 0;
+                        this.currentSliceIndex = 0;
+                        this.updateSliceInfoTable();
+                        return;
+                    }
+                    fetch(`/api/get_slice_count?scene=${encodeURIComponent(this.selectedScene)}&slice_duration=${this.sliceDuration}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                this.totalSlices = data.count;
+                                if (this.currentSliceIndex >= this.totalSlices) {
+                                    this.currentSliceIndex = Math.max(0, this.totalSlices - 1);
+                                }
+                            } else {
+                                this.totalSlices = 0;
+                                this.currentSliceIndex = 0;
+                            }
+                            this.updateSliceInfoTable();
+                        })
+                        .catch(() => {
+                            this.totalSlices = 0;
+                            this.currentSliceIndex = 0;
+                            this.updateSliceInfoTable();
+                        });
+                },
+                seekToCurrentSlice() {
+                    const start = this.currentSliceStart;
+                    if (this.$refs.studentVideo) this.$refs.studentVideo.currentTime = start;
+                },
+                prevSlice() {
+                    if (this.currentSliceIndex > 0) {
+                        this.currentSliceIndex--;
+                        this.seekToCurrentSlice();
+                    }
+                },
+                nextSlice() {
+                    if (this.currentSliceIndex < this.totalSlices - 1) {
+                        this.currentSliceIndex++;
+                        this.seekToCurrentSlice();
+                    }
+                },
+                syncVideos() {
+                    const start = this.currentSliceStart;
+                    if (this.$refs.studentVideo && Math.abs(this.$refs.studentVideo.currentTime - start) > 0.5) {
+                        this.$refs.studentVideo.currentTime = start;
+                    }
+                },
+                formatTime(seconds) {
+                    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+                    const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+                    return `${m}:${s}`;
+                },
+                getVideoIdByScene(scene) {
+                    if (scene === '初中语文') return '10001';
+                    if (scene === '小学语文') return '10002';
+                    return '';
+                },
+                getImagePath(scene, sliceDuration, sliceTime) {
+                    const [m, s] = sliceTime.split(':');
+                    return `static/demo/${scene}/${sliceDuration}/${m}-${s}.png`;
+                },
+                async fetchModelForCurrentSlice() {
+                    const row = this.sliceInfoTable[this.currentSliceIndex];
+                    if (!row) return;
+                    if (row.stType && row.actionType && row.yoloAction) return;
+                    const scene = this.selectedScene;
+                    const video_id = this.getVideoIdByScene(scene);
+                    const video_time = row.sliceTime;
+                    const image_path = this.getImagePath(scene, this.sliceDuration, video_time);
+                    if (!video_id || !video_time || !image_path) return;
+                    try {
+                        const res = await fetch('/api/ask_model', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                video_id,
+                                video_time,
+                                image_path
+                            })
+                        });
+                        const data = await res.json();
+                        if (data.success && data.data) {
+                            this.$set(this.sliceInfoTable, this.currentSliceIndex, {
+                                ...row,
+                                stType: data.data.video_st,
+                                actionType: data.data.video_action,
+                                yoloAction: data.data.yolo_action
+                            });
+                        }
+                    } catch (e) {
+                        // 可选：错误处理
+                    }
+                },
+                updateSliceInfoTable() {
+                    const table = [];
+                    const total = this.totalSlices;
+                    const scene = this.selectedScene || '';
+                    for (let i = 0; i < total; i++) {
+                        const start = i * this.sliceDuration;
+                        const sliceTime = this.formatTime(start);
+                        let row = this.sliceInfoTable && this.sliceInfoTable[i] ? this.sliceInfoTable[i] : {};
+                        table.push({
+                            videoName: scene,
+                            sliceTime: sliceTime,
+                            stType: row.stType || '',
+                            actionType: row.actionType || '',
+                            yoloAction: row.yoloAction || ''
+                        });
+                    }
+                    this.sliceInfoTable = table;
+                },
+                exportAnnotations() {
+                    for (let row of this.sliceInfoTable) {
+                        if (!row.stType || !row.actionType) {
+                            this.$message.warning('还有片段未标注完全，无法导出');
+                            return;
+                        }
+                    }
+                    let csv = '场景名称,切片时间,YOLO结果,S-T行为,识别行为\n';
+                    this.sliceInfoTable.forEach(row => {
+                        csv += `${row.videoName},${row.sliceTime},${row.yoloAction},${row.stType},${row.actionType}\n`;
+                    });
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.setAttribute('download', `${this.selectedScene || '标注结果'}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                },
+                onImageError(e) {
+                    e.target.src = '/static/placeholder.png';
+                },
+                goPrevPage() {
+                    window.location.href = '/video';
+                },
+                checkAndGoNext() {
+                    // 检查是否所有片段都已标注
+                    const unannotated = this.sliceInfoTable.filter(row => !row.stType || !row.actionType);
+                    if (unannotated.length > 0) {
+                        this.$message({
+                            message: `还有 ${unannotated.length} 个片段未完成标注，请完成标注后再继续`,
+                            type: 'warning',
+                            duration: 5000
+                        });
+                        return;
+                    }
+                    // 如果全部标注完成，则跳转到下一页
+                    window.location.href = '/analysis';
+                }
+            },
+            computed: {
+                currentSliceStart() {
+                    return this.currentSliceIndex * this.sliceDuration;
+                },
+                canPrevSlice() {
+                    return this.currentSliceIndex > 0;
+                },
+                canNextSlice() {
+                    return this.currentSliceIndex < this.totalSlices - 1;
+                },
+                currentSliceImagePath() {
+                    if (!this.selectedScene || !this.sliceDuration) return '';
+                    const m = String(Math.floor(this.currentSliceStart / 60)).padStart(2, '0');
+                    const s = String(Math.floor(this.currentSliceStart % 60)).padStart(2, '0');
+                    return `${this.imageBasePath}/${this.selectedScene}/${this.sliceDuration}/${m}-${s}.png`;
+                },
+                currentSliceRow: {
+                    get() {
+                        if (!this.sliceInfoTable[this.currentSliceIndex]) {
+                            this.$set(this.sliceInfoTable, this.currentSliceIndex, {
+                                videoName: this.selectedScene || '',
+                                sliceTime: this.formatTime(this.currentSliceStart || 0),
+                                stType: '',
+                                actionType: '',
+                                yoloAction: ''
+                            });
+                        }
+                        this.sliceInfoTable[this.currentSliceIndex].videoName = this.selectedScene || '';
+                        this.sliceInfoTable[this.currentSliceIndex].sliceTime = this.formatTime(this.currentSliceStart || 0);
+                        return this.sliceInfoTable[this.currentSliceIndex];
+                    },
+                    set(val) {
+                        this.$set(this.sliceInfoTable, this.currentSliceIndex, val);
+                    }
+                }
+            },
+            watch: {
+                currentSliceIndex() {
+                    this.fetchModelForCurrentSlice();
+                }
+            },
+            beforeDestroy() {
+                if (this.socket) {
+                    this.socket.disconnect();
+                }
+            }
+        });
+    </script>
+
+    <!-- 截图功能 -->
+    <script src="https://nlpapi.aitrais.cn/static/html2canvas.js"></script>
+    <script>
+        window.parent.postMessage({type: 'openok'}, '*');
+        window.addEventListener('message', function(event) {
+            if(event.data.type == 'cropscreen'){
+                screenShortHandler()
+            }
+        });
+
+        async function screenShortHandler(){
+            const element = document.body;
+            const canvas = await html2canvas(element, {
+                useCORS: true,
+                dpi: window.devicePixelRatio,
+                allowTaint: true,
+                taintTest: false,
+                preserveAspectRatio: "xMidYMid meet",
+                foreignObjectRendering: true,
+                scale: 1,
+                quality: 0.5,
+            });
+            const dataUrl = canvas.toDataURL('image/png');
+            window.parent.postMessage({type: 'uploadCropscreen', data: dataUrl}, '*');
+        }
+    </script>
+</body>
+</html> 

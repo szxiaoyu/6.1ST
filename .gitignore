@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.idea/
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Project specific
+anaconda_projects/
+volcengine-python-sdk-master/
+*.sqlite
+*.log
+error.log
+app.log
+server2.log
+*.out
+__pycache__/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large files
+weights/
+img/
+static/uploads/
+static/results/
+static/demo/
