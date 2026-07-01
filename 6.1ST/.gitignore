@@ -74,3 +74,10 @@ volcengine-python-sdk-master/
 # Sensitive configuration
 config_local.py
 credentials.py
+
+# Video assets (demo/uploads) — keep out of git
+*.mp4
+*.mov
+*.avi
+static/uploads/
+static/demo/
