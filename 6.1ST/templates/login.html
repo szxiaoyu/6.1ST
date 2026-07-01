@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 · 课堂行为分析平台</title>
+    <link href="/static/vendor/element-ui.css" rel="stylesheet">
+    <link href="/static/css/theme.css" rel="stylesheet">
+    <script src="/static/vendor/vue.min.js"></script>
+    <script src="/static/vendor/element-ui.js"></script>
+</head>
+<body>
+<div id="app" class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <span class="brand-dot"></span>
+            <span>课堂行为分析平台</span>
+        </div>
+        <h2>欢迎回来 👋</h2>
+        <p class="auth-sub">登录以进入课例标注与三视角分析</p>
+
+        <div class="auth-field">
+            <label>账号</label>
+            <input class="auth-input" v-model="username" placeholder="输入用户名"
+                   @keyup.enter="doLogin">
+        </div>
+        <div class="auth-field">
+            <label>密码</label>
+            <input class="auth-input" type="password" v-model="password"
+                   placeholder="输入密码" @keyup.enter="doLogin">
+        </div>
+
+        <div v-if="errorMsg" class="auth-error">⚠️ {{ errorMsg }}</div>
+
+        <div class="auth-actions">
+            <button class="btn btn--primary btn--lg" @click="doLogin" :disabled="loading">
+                {{ loading ? '登录中...' : '登录' }}
+            </button>
+        </div>
+
+        <div class="auth-footer">
+            还没有账号？<a href="/register">立即注册</a>
+        </div>
+    </div>
+</div>
+
+<script>
+new Vue({
+    el: '#app',
+    data() {
+        return {
+            username: '',
+            password: '',
+            loading:  false,
+            errorMsg: '',
+        };
+    },
+    methods: {
+        async doLogin() {
+            if (!this.username || !this.password) {
+                this.errorMsg = '请填写账号和密码';
+                return;
+            }
+            this.loading = true;
+            this.errorMsg = '';
+            try {
+                const r = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        username: this.username,
+                        password: this.password,
+                    }),
+                });
+                const data = await r.json();
+                if (!data.success) {
+                    this.errorMsg = data.error || '登录失败';
+                    return;
+                }
+                const u = data.user;
+                this.$message.success('登录成功');
+                // 老师没建班 → 去建班；其他 → 主页
+                if (u.role === 'teacher' && !u.class_id) {
+                    setTimeout(() => location.href = '/create_class', 400);
+                } else {
+                    setTimeout(() => location.href = '/video', 400);
+                }
+            } catch (err) {
+                this.errorMsg = '网络错误：' + err.message;
+            } finally {
+                this.loading = false;
+            }
+        }
+    }
+});
+</script>
+</body>
+</html>

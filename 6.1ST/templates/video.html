@@ -1,527 +1,551 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>S-T行为识别系统 - 视频导入</title>
-    <link href="https://cdn.bootcdn.net/ajax/libs/element-ui/2.15.13/theme-chalk/index.css" rel="stylesheet">
-    <script src="https://cdn.bootcdn.net/ajax/libs/vue/2.6.14/vue.min.js"></script>
-    <script src="https://cdn.bootcdn.net/ajax/libs/element-ui/2.15.13/index.js"></script>
+    <title>课堂行为分析平台 · 课例导入</title>
+    <link href="/static/vendor/element-ui.css" rel="stylesheet">
+    <link href="/static/css/theme.css" rel="stylesheet">
+    <script src="/static/vendor/vue.min.js"></script>
+    <script src="/static/vendor/element-ui.js"></script>
     <style>
-        /* 复用相同的基础样式 */
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        /* ====== 课例导入页本地样式 ====== */
+        .scene-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
         }
-        .header {
-            background: #0066ff;
-            color: white;
-            padding: 0 15px;
-            height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+
+        .scene-meta-item {
+            background: var(--surface-2);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-sm);
+            padding: 12px 14px;
         }
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 20px;
+
+        .scene-meta-item .k {
+            font-size: 12px;
+            color: var(--ink-3);
+            margin-bottom: 4px;
         }
-        .nav-menu {
-            display: flex;
-            gap: 15px;
-            margin-left: 20px;
-        }
-        .nav-item {
-            color: rgba(255, 255, 255, 0.8);
-            text-decoration: none;
-            padding: 5px 10px;
-            border-radius: 4px;
-            transition: all 0.3s ease;
-        }
-        .nav-item:hover {
-            color: white;
-            background: rgba(255, 255, 255, 0.1);
-        }
-        .nav-item.active {
-            color: white;
-            background: rgba(255, 255, 255, 0.2);
-        }
-        .main-content {
-            padding: 20px;
-            background: #f5f7fa;
-            min-height: calc(100vh - 60px);
-        }
-        /* 视频页面特定样式 */
-        .upload-container {
-            background: white;
-            border-radius: 4px;
-            padding: 20px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        .video-preview {
-            margin-top: 20px;
-            max-width: 100%;
-            border-radius: 4px;
-            overflow: hidden;
-        }
-        .video-info {
-            margin-top: 20px;
-            text-align: left;
-            padding: 20px;
-            background: #f8f9fa;
-            border-radius: 4px;
-        }
-        .upload-tip {
-            color: #666;
-            margin: 10px 0;
+
+        .scene-meta-item .v {
             font-size: 14px;
-        }
-        /* 添加新样式 */
-        .video-requirements {
-            background: #f0f6ff;
-            border-radius: 4px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-        
-        .requirement-section {
-            margin-bottom: 15px;
-        }
-        
-        .requirement-section h4 {
-            color: #0066ff;
-            margin: 0 0 10px 0;
-        }
-        
-        .requirement-section ul {
-            margin: 0;
-            padding-left: 20px;
-        }
-        
-        .requirement-section li {
-            margin: 5px 0;
-            color: #333;
+            font-weight: 600;
+            color: var(--ink);
         }
 
-        .video-selector {
-            margin-bottom: 20px;
-        }
-
-        .videos-container {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        .video-wrapper {
-            flex: 1;
-            background: #000;
-            border-radius: 4px;
-            overflow: hidden;
-            position: relative;
-            height: 600px;
-            display: flex;
-            align-items: stretch;
-        }
-
-        .video-wrapper video {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            background: #000;
-            display: block;
-        }
-
-        .video-title {
-            position: absolute;
-            left: 0;
-            right: 0;
-            height: 36px;
-            line-height: 36px;
-            color: #fff;
-            text-align: center;
-            background: rgba(34,34,34,0.85);
-            font-size: 16px;
-            z-index: 2;
-            pointer-events: none;
-            border-bottom-left-radius: 4px;
-            border-bottom-right-radius: 4px;
-        }
-
-        .video-controls {
-            background: white;
-            padding: 15px;
-            border-radius: 4px;
+        .clip-bar {
             display: flex;
             align-items: center;
-            gap: 15px;
-            justify-content: center;
+            gap: 16px;
+            padding: 14px 18px;
+            margin-top: 14px;
+            background: linear-gradient(120deg, #F8FBF9 0%, #EFF8F4 100%);
+            border-radius: var(--r-md);
+            border: 1px solid var(--line-soft);
         }
 
-        .time-display {
-            font-family: monospace;
-            color: #666;
+        .clip-bar .time-tag {
+            font-family: "JetBrains Mono", "Consolas", monospace;
+            color: var(--brand-deep);
+            font-weight: 600;
         }
 
-        .left-panel {
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            padding: 20px;
-            margin-bottom: 20px;
-            background: white;
-            height: calc(100vh - 150px);
-            overflow-y: auto;
+        .req-list {
+            margin: 0;
+            padding-left: 0;
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
         }
 
-        .model-info {
-            margin-bottom: 20px;
+        .req-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 10px 12px;
+            background: var(--surface-2);
+            border-radius: var(--r-sm);
+            border: 1px solid var(--line-soft);
+            color: var(--ink-2);
+            font-size: 13px;
+            line-height: 1.55;
+            transition: all 0.25s var(--ease-soft);
         }
 
-        .model-title {
-            color: #333;
-            margin-bottom: 10px;
+        .req-list li:hover {
+            border-color: rgba(15,157,143,0.30);
+            background: var(--brand-bg);
+            transform: translateX(3px);
         }
 
-        /* ------------------ 新增蓝紫色主题与跳动动画 ------------------ */
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-            box-shadow: 0 4px 15px rgba(118, 75, 162, 0.3) !important;
-        }
-        .nav-item {
-            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-        }
-        .nav-item:hover {
-            color: white !important;
-            background: rgba(255, 255, 255, 0.2) !important;
-            transform: translateY(-3px);
-        }
-        .nav-item.active {
-            background: rgba(255, 255, 255, 0.25) !important;
-            font-weight: bold;
-        }
-        .main-content {
-            background: #f4f4f8 !important;
-        }
-        .el-button--primary {
-            background-color: #764ba2 !important;
-            border-color: #764ba2 !important;
-            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
-        }
-        .el-button--primary:hover {
-            background-color: #8e68b3 !important;
-            border-color: #8e68b3 !important;
-            transform: translateY(-3px) !important;
-            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.4) !important;
-        }
-        
-        /* 多容器独立卡片及跳动动画效果 */
-        .animate-box {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-        }
-        .animate-box:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 16px 32px rgba(118, 75, 162, 0.15);
-        }
-        /* 避免旧样式冲突 */
-        .video-selector, .videos-container {
-            background: transparent !important;
-            border-radius: 0 !important;
-            padding: 0 !important;
-            box-shadow: none !important;
+        .req-list .bullet {
+            display: inline-block;
+            width: 6px; height: 6px;
+            margin-top: 7px;
+            border-radius: 50%;
+            background: var(--brand);
+            flex-shrink: 0;
         }
     </style>
 </head>
 <body>
-    <div id="app">
-        <div class="header">
-            <div class="header-left">
-                <h2>S-T行为识别系统</h2>
-                <div class="nav-menu">
-                    <!-- model page removed -->
-                    <a href="/video" class="nav-item" :class="{ active: currentPage === 'video' }">
-                        📥视频导入
-                    </a>
-                    <a href="/detection" class="nav-item" :class="{ active: currentPage === 'detection' }">
-                        🔍行为识别
-                    </a>
-                    <a href="/analysis" class="nav-item" :class="{ active: currentPage === 'analysis' }">
-                        📈S-T分析
-                    </a>
+<div id="app">
+
+    <!-- 顶部导航 -->
+    <header class="top-bar">
+        <div class="brand-mark">
+            <span class="brand-dot"></span>
+            <span>课堂行为分析平台</span>
+        </div>
+        <nav class="nav-list">
+            <a v-if="isTeacher" href="/video"     class="nav-pill is-active">📥 课例导入</a>
+            <a v-if="isTeacher" href="/detection" class="nav-pill">🔍 行为标注</a>
+            <a v-if="isTeacher" href="/analysis"  class="nav-pill">📈 三视角分析</a>
+            <a href="/sessions" class="nav-pill">📚 历史会话</a>
+        </nav>
+        <div class="user-chip" v-if="me">
+            <span class="avatar">{{ avatarLetter }}</span>
+            <span>{{ me.real_name || me.username }}</span>
+            <span v-if="me.class">· {{ me.class.name }}</span>
+            <button class="btn btn--ghost btn--sm" style="height:28px;margin-left:6px;"
+                    @click="doLogout">退出</button>
+        </div>
+    </header>
+
+    <!-- 主体 -->
+    <main class="page-shell">
+
+        <!-- 横幅 -->
+        <section class="page-banner">
+            <div style="display:flex;align-items:flex-start;gap:18px;">
+                <div class="banner-emoji">🎬</div>
+                <div>
+                    <h1>课例双视角导入</h1>
+                    <p>选择一个示例课例，预览教师视角与学生视角的同步播放，作为后续行为标注的素材来源。</p>
+                    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                        <span class="tag-chip">支持 MP4 / AVI / MOV</span>
+                        <span class="tag-chip tag-chip--gold">最大 500MB</span>
+                        <span class="tag-chip tag-chip--coral">双视角同步</span>
+                    </div>
                 </div>
+            </div>
+            <div class="step-track">
+                <span class="step-dot is-now">1</span>
+                <span class="step-line"></span>
+                <span class="step-dot">2</span>
+                <span class="step-line"></span>
+                <span class="step-dot">3</span>
+            </div>
+        </section>
+
+        <!-- 老师专属：上传课例 -->
+        <section v-if="isTeacher" class="panel delay-1">
+            <div class="panel-head">
+                <span class="panel-title">课例库管理</span>
+                <span class="panel-sub">默认课例所有人可见；上传后归属本班</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                <button class="btn btn--coral btn--sm" @click="uploadDialog = true">
+                    📤 上传新课例
+                </button>
+                <span style="color:var(--ink-3);font-size:13px;">
+                    需同时提供 T 视角（教师视角）和 S 视角（学生视角）两路视频；上传后系统将自动按 6/12/18/24/30 秒粒度切片
+                </span>
+            </div>
+        </section>
+
+        <!-- 上传对话框 -->
+        <el-dialog title="上传课例" :visible.sync="uploadDialog" width="520px">
+            <div class="auth-field">
+                <label>场景名（如「三年一班-数学第3周」）</label>
+                <input class="auth-input" v-model="uploadScene" placeholder="给这个课例起个名字">
+            </div>
+            <div class="auth-field">
+                <label>T 视角视频（教师视角）</label>
+                <input type="file" accept=".mp4,.mov,.avi" @change="onPickT">
+                <div v-if="uploadT" style="font-size:12px;color:var(--ink-3);margin-top:4px;">
+                    已选择：{{ uploadT.name }}（{{ humanSize(uploadT.size) }}）
+                </div>
+            </div>
+            <div class="auth-field">
+                <label>S 视角视频（学生视角）</label>
+                <input type="file" accept=".mp4,.mov,.avi" @change="onPickS">
+                <div v-if="uploadS" style="font-size:12px;color:var(--ink-3);margin-top:4px;">
+                    已选择：{{ uploadS.name }}（{{ humanSize(uploadS.size) }}）
+                </div>
+            </div>
+            <div v-if="uploadProgress > 0" style="margin:10px 0;">
+                <el-progress :percentage="uploadProgress"></el-progress>
+            </div>
+            <div slot="footer">
+                <el-button @click="uploadDialog = false" :disabled="uploading">取消</el-button>
+                <el-button type="primary" @click="doUpload" :loading="uploading">
+                    上传 + 切片
+                </el-button>
+            </div>
+        </el-dialog>
+
+        <!-- 双栏：左侧场景 / 课例须知，右侧播放 -->
+        <div class="row-2col">
+
+            <!-- 左栏 -->
+            <div>
+
+                <!-- 场景选择 -->
+                <section class="panel delay-1">
+                    <div class="panel-head">
+                        <span class="panel-title">课例场景选择</span>
+                        <span class="panel-sub">{{ sceneList.length }} 个可用</span>
+                    </div>
+
+                    <div class="field-row">
+                        <span class="field-label">场景</span>
+                        <el-select
+                            v-model="activeScene"
+                            placeholder="请选择课例场景"
+                            @change="onSceneChange"
+                            style="flex:1;">
+                            <el-option
+                                v-for="s in sceneList"
+                                :key="s"
+                                :label="s"
+                                :value="s">
+                            </el-option>
+                        </el-select>
+                    </div>
+
+                    <div v-if="activeScene" class="scene-meta-grid">
+                        <div class="scene-meta-item">
+                            <div class="k">场景名</div>
+                            <div class="v">{{ activeScene }}</div>
+                        </div>
+                        <div class="scene-meta-item">
+                            <div class="k">视频总时长</div>
+                            <div class="v">{{ formatClock(totalDuration) }}</div>
+                        </div>
+                        <div class="scene-meta-item">
+                            <div class="k">当前播放点</div>
+                            <div class="v">{{ formatClock(playCursor) }}</div>
+                        </div>
+                        <div class="scene-meta-item">
+                            <div class="k">视角数</div>
+                            <div class="v">2 路</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 上传须知 -->
+                <section class="panel panel--accent delay-2">
+                    <div class="panel-head">
+                        <span class="panel-title">课例素材须知</span>
+                    </div>
+                    <ul class="req-list">
+                        <li><span class="bullet"></span><span>每个课例需提供 T 视角与 S 视角两路视频</span></li>
+                        <li><span class="bullet"></span><span>命名规则：场景名-T视角.mp4 / 场景名-S视角.mp4</span></li>
+                        <li><span class="bullet"></span><span>建议帧率 ≥ 24FPS，分辨率不低于 720p</span></li>
+                        <li><span class="bullet"></span><span>同一课例两视角时长应一致，便于双轴对齐</span></li>
+                    </ul>
+                    <div class="hint-line">
+                        <strong>提示：</strong>本页只做预览，下一步 <em>行为标注</em> 中可按 6/12/18/24/30 秒粒度切片并人工核验。
+                    </div>
+                </section>
+            </div>
+
+            <!-- 右栏：双视频 -->
+            <div>
+                <section class="panel delay-3" v-if="activeScene">
+                    <div class="panel-head">
+                        <span class="panel-title">双视角同步预览</span>
+                        <span class="panel-sub" v-if="totalDuration">总长 {{ formatClock(totalDuration) }}</span>
+                    </div>
+
+                    <div class="media-grid">
+                        <div class="media-card">
+                            <video
+                                ref="teacherCam"
+                                :src="teacherSrc"
+                                @timeupdate="onPlayheadMove"
+                                @loadedmetadata="onMediaReady"
+                                preload="auto"
+                                webkit-playsinline
+                                playsinline>
+                            </video>
+                            <span class="corner-tag">教师视角 · T</span>
+                        </div>
+                        <div class="media-card">
+                            <video
+                                ref="studentCam"
+                                :src="studentSrc"
+                                @timeupdate="onPlayheadMove"
+                                preload="auto"
+                                webkit-playsinline
+                                playsinline>
+                            </video>
+                            <span class="corner-tag corner-tag--coral">学生视角 · S</span>
+                        </div>
+                    </div>
+
+                    <!-- 控制条 -->
+                    <div class="clip-bar">
+                        <button class="btn btn--primary btn--sm" @click="togglePlayback">
+                            <span v-if="!isRolling">▶</span>
+                            <span v-else>❚❚</span>
+                            <span>{{ isRolling ? '暂停' : '播放' }}</span>
+                        </button>
+                        <el-slider
+                            v-model="playCursor"
+                            :max="totalDuration || 0"
+                            :show-tooltip="false"
+                            @change="onSeekTo"
+                            style="flex:1;">
+                        </el-slider>
+                        <span class="time-tag">{{ formatClock(playCursor) }} / {{ formatClock(totalDuration) }}</span>
+                        <button class="btn btn--ghost btn--sm" @click="rewindToStart">↺ 回到起点</button>
+                    </div>
+                </section>
+
+                <!-- 未选场景时占位 -->
+                <section class="panel delay-3" v-else>
+                    <div class="empty-block">
+                        <div class="icon">🎞️</div>
+                        请先在左侧选择一个课例场景<br>
+                        系统将自动加载对应的双视角视频
+                    </div>
+                </section>
             </div>
         </div>
 
-        <div class="main-content">
-            <el-row :gutter="20">
-                <el-col :span="24">
-                    <div class="animate-box">
-                        <div class="video-selector">
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <span style="font-size: 14px; color: #606266; white-space: nowrap; font-weight: bold;">场景选择：</span>
-                                <el-select v-model="selectedScene" placeholder="请选择场景" @change="handleSceneChange" style="flex: 1;">
-                                    <el-option
-                                        v-for="scene in scenes"
-                                        :key="scene"
-                                        :label="scene"
-                                        :value="scene">
-                                    </el-option>
-                                </el-select>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="animate-box" v-if="selectedScene">
-                        <div class="videos-container">
-                            <div class="video-wrapper">
-                            <video
-                                ref="teacherVideo"
-                                :src="teacherVideo"
-                                @timeupdate="handleTimeUpdate"
-                                @loadedmetadata="handleVideoLoaded"
-                                preload="auto"
-                                controlsList="nodownload"
-                                webkit-playsinline
-                                playsinline
-                            >
-                                <source :src="teacherVideo" type="video/mp4">
-                                您的浏览器不支持HTML5视频
-                            </video>
-                            <div class="video-title">教师视角</div>
-                        </div>
-                        <div class="video-wrapper">
-                            <video
-                                ref="studentVideo"
-                                :src="studentVideo"
-                                @timeupdate="handleTimeUpdate"
-                                preload="auto"
-                                controlsList="nodownload"
-                                webkit-playsinline
-                                playsinline
-                            >
-                                <source :src="studentVideo" type="video/mp4">
-                                您的浏览器不支持HTML5视频
-                            </video>
-                            <div class="video-title">学生视角</div>
-                        </div>
-                    </div>
-
-                    <div class="video-controls" v-if="selectedScene">
-                        <el-button type="primary" @click="togglePlay">
-                            <i :class="isPlaying ? 'el-icon-video-pause' : 'el-icon-video-play'"></i>
-                            {{ isPlaying ? '暂停' : '播放' }}
-                        </el-button>
-                        <el-slider
-                            v-model="currentTime"
-                            :max="duration"
-                            @change="handleSeek"
-                            style="width: 300px">
-                        </el-slider>
-                        <span class="time-display">{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</span>
-                        <el-button type="primary" icon="el-icon-refresh-right" @click="resetVideos">重置</el-button>
-                    </div>
-
-                    <!-- 步骤导航按钮区域，右下角居中显示，按钮颜色一致 -->
-                    <div style="display: flex; justify-content: center; margin-top: 40px;">
-                        <el-button
-                            type="primary"
-                            style="margin-left: 16px;"
-                            @click="goNextPage"
-                        >下一步</el-button>
-                    </div>
-                </el-col>
-            </el-row>
+        <!-- 底部步骤 -->
+        <div class="foot-actions">
+            <span class="hint">完成预览后，进入下一步进行帧级行为标注。</span>
+            <div class="btn-row">
+                <button class="btn btn--primary btn--lg" @click="goToAnnotation">
+                    下一步 · 行为标注 →
+                </button>
+            </div>
         </div>
-    </div>
 
-    <script>
-        new Vue({
-            el: '#app',
-            data() {
-                return {
-                    currentPage: 'video',
-                    scenes: [], // 场景列表
-                    selectedScene: '', // 当前选中的场景
-                    teacherVideo: '', // 教师视角视频URL
-                    studentVideo: '', // 学生视角视频URL
-                    isPlaying: false, // 播放状态
-                    currentTime: 0, // 当前播放时间
-                    duration: 0, // 视频总时长
-                    teacherVideoName: '',
-                    studentVideoName: '',
-                }
-            },
-            mounted() {
-                this.loadScenes();
-            },
-            methods: {
-                loadScenes() {
-                    console.log('开始加载场景列表...');
-                    fetch('/api/get_scenes')
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error('网络请求失败');
-                            }
-                            return response.json();
-                        })
-                        .then(data => {
-                            console.log('获取到场景数据:', data);
-                            if (data.success && Array.isArray(data.scenes)) {
-                                // 添加排序：将"小学语文"放在最上面
-                                this.scenes = data.scenes.sort((a, b) => {
-                                    if (a === '小学语文') return -1;
-                                    if (b === '小学语文') return 1;
-                                    return 0;
-                                });
-                                // 如果有场景数据，自动选择第一个
-                                if (this.scenes.length > 0) {
-                                    this.selectedScene = this.scenes[0];
-                                    this.handleSceneChange(this.scenes[0]);
-                                } else {
-                                    this.$message.warning('暂无可用场景');
-                                }
-                            } else {
-                                throw new Error(data.error || '加载场景失败');
-                            }
-                        })
-                        .catch(error => {
-                            console.error('加载场景失败:', error);
-                            this.$message.error('加载场景列表失败：' + error.message);
-                        });
-                },
-                handleSceneChange(scene) {
-                    if (!scene) return;
-                    
-                    console.log('选择场景:', scene);
-                    
-                    // 使用本地路径而不是外部CDN
-                    this.teacherVideo = `/static/demo/${scene}/${scene}-T视角.mp4`;
-                    this.studentVideo = `/static/demo/${scene}/${scene}-S视角.mp4`;
-                    
-                    // 设置视频名称
-                    this.teacherVideoName = `${scene}-T视角.mp4`;
-                    this.studentVideoName = `${scene}-S视角.mp4`;
-                    
-                    this.resetVideos();
-                    
-                    // 添加错误处理
-                    this.$nextTick(() => {
-                        if (this.$refs.teacherVideo) {
-                            this.$refs.teacherVideo.onerror = () => {
-                                this.$message.error('教师视角视频加载失败');
-                            };
-                        }
-                        if (this.$refs.studentVideo) {
-                            this.$refs.studentVideo.onerror = () => {
-                                this.$message.error('学生视角视频加载失败');
-                            };
-                        }
-                    });
-                },
-                togglePlay() {
-                    const teacherVideo = this.$refs.teacherVideo;
-                    const studentVideo = this.$refs.studentVideo;
-                    
-                    if (!teacherVideo || !studentVideo) return;
-                    
-                    if (this.isPlaying) {
-                        teacherVideo.pause();
-                        studentVideo.pause();
-                    } else {
-                        // 添加播放失败的错误处理
-                        const playPromiseTeacher = teacherVideo.play();
-                        const playPromiseStudent = studentVideo.play();
-                        
-                        if (playPromiseTeacher !== undefined) {
-                            playPromiseTeacher.catch(error => {
-                                console.error('教师视频播放失败:', error);
-                                this.$message.error('教师视频播放失败，请重试');
-                                this.isPlaying = false;
-                            });
-                        }
-                        
-                        if (playPromiseStudent !== undefined) {
-                            playPromiseStudent.catch(error => {
-                                console.error('学生视频播放失败:', error);
-                                this.$message.error('学生视频播放失败，请重试');
-                                this.isPlaying = false;
-                            });
-                        }
-                    }
-                    this.isPlaying = !this.isPlaying;
-                },
-                handleTimeUpdate(event) {
-                    if (event.target === this.$refs.teacherVideo) {
-                        this.currentTime = event.target.currentTime;
-                        // 同步学生视角视频的进度
-                        if (Math.abs(this.$refs.studentVideo.currentTime - this.currentTime) > 0.1) {
-                            this.$refs.studentVideo.currentTime = this.currentTime;
-                        }
-                    }
-                },
-                handleVideoLoaded(event) {
-                    this.duration = event.target.duration;
-                },
-                handleSeek(value) {
-                    this.$refs.teacherVideo.currentTime = value;
-                    this.$refs.studentVideo.currentTime = value;
-                },
-                resetVideos() {
-                    this.isPlaying = false;
-                    this.currentTime = 0;
-                    if (this.$refs.teacherVideo) {
-                        this.$refs.teacherVideo.currentTime = 0;
-                        this.$refs.teacherVideo.pause();
-                    }
-                    if (this.$refs.studentVideo) {
-                        this.$refs.studentVideo.currentTime = 0;
-                        this.$refs.studentVideo.pause();
-                    }
-                },
-                formatTime(seconds) {
-                    const minutes = Math.floor(seconds / 60);
-                    const remainingSeconds = Math.floor(seconds % 60);
-                    return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
-                },
-                goNextPage() {
-                    window.location.href = '/detection';
-                }
-            }
-        });
-    </script>
+    </main>
+</div>
 
-    <!-- 截图功能 -->
-    <script src="https://nlpapi.aitrais.cn/static/html2canvas.js"></script>
-    <script>
-        window.parent.postMessage({type: 'openok'}, '*');
-        window.addEventListener('message', function(event) {
-            if(event.data.type == 'cropscreen'){
-                screenShortHandler()
-            }
-        });
+<script>
+/* =====================================================
+ * 课例导入页面 —— Vue 入口
+ * 设计思路：场景列表从后端 /api/get_scenes 拉取，
+ *           选中后双路视频同步播放（以 T 路为基准）。
+ * ===================================================== */
+new Vue({
+    el: '#app',
 
-        async function screenShortHandler(){
-            const element = document.body;
-            const canvas = await html2canvas(element, {
-                useCORS: true,
-                dpi: window.devicePixelRatio,
-                allowTaint: true,
-                taintTest: false,
-                preserveAspectRatio: "xMidYMid meet",
-                foreignObjectRendering: true,
-                scale: 1,
-                quality: 0.5,
-            });
-            const dataUrl = canvas.toDataURL('image/png');
-            window.parent.postMessage({type: 'uploadCropscreen', data: dataUrl}, '*');
+    data() {
+        return {
+            // 用户与权限
+            me: null,
+
+            // 场景
+            sceneList: [],
+            activeScene: '',
+
+            // 视频源
+            teacherSrc: '',
+            studentSrc: '',
+
+            // 播放
+            playCursor: 0,
+            totalDuration: 0,
+            isRolling: false,
+
+            // 上传
+            uploadDialog: false,
+            uploadScene:  '',
+            uploadT:      null,
+            uploadS:      null,
+            uploading:    false,
+            uploadProgress: 0,
+        };
+    },
+
+    computed: {
+        isTeacher() { return this.me && this.me.role === 'teacher'; },
+        avatarLetter() {
+            const s = (this.me && (this.me.real_name || this.me.username)) || 'U';
+            return s.charAt(0).toUpperCase();
         }
-    </script>
+    },
+
+    mounted() {
+        this.loadMe().then(() => this.fetchSceneList());
+    },
+
+    methods: {
+        // ----- 当前用户 -----
+        loadMe() {
+            return fetch('/api/me', { credentials: 'include' })
+                .then(r => r.json())
+                .then(d => {
+                    if (!d.success) { location.href = '/login'; return; }
+                    this.me = d.user;
+                });
+        },
+        async doLogout() {
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+            location.href = '/login';
+        },
+
+        // ----- 上传课例 -----
+        onPickT(e) { this.uploadT = e.target.files[0] || null; },
+        onPickS(e) { this.uploadS = e.target.files[0] || null; },
+        humanSize(bytes) {
+            if (!bytes) return '0';
+            const u = ['B','KB','MB','GB'];
+            let i = 0;
+            while (bytes >= 1024 && i < u.length - 1) { bytes /= 1024; i++; }
+            return bytes.toFixed(1) + ' ' + u[i];
+        },
+        async doUpload() {
+            if (!this.uploadScene) { this.$message.error('请填写场景名'); return; }
+            if (!this.uploadT || !this.uploadS) {
+                this.$message.error('请同时选择 T / S 视角视频'); return;
+            }
+            this.uploading = true;
+            this.uploadProgress = 5;
+
+            const fd = new FormData();
+            fd.append('scene_name', this.uploadScene);
+            fd.append('t_video', this.uploadT);
+            fd.append('s_video', this.uploadS);
+
+            // 用 XHR 才能拿到上传进度
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/upload_class_video');
+            xhr.withCredentials = true;
+            xhr.upload.onprogress = (ev) => {
+                if (ev.lengthComputable) {
+                    this.uploadProgress = Math.round(ev.loaded / ev.total * 90);
+                }
+            };
+            xhr.onload = () => {
+                this.uploading = false;
+                let resp;
+                try { resp = JSON.parse(xhr.responseText); }
+                catch (_) { resp = { success: false, error: '响应解析失败' }; }
+                if (xhr.status === 200 && resp.success) {
+                    this.uploadProgress = 100;
+                    this.$message.success('上传 + 切片完成');
+                    this.uploadDialog = false;
+                    this.uploadScene = ''; this.uploadT = null; this.uploadS = null;
+                    this.uploadProgress = 0;
+                    this.fetchSceneList();
+                } else {
+                    this.$message.error(resp.error || `上传失败（${xhr.status}）`);
+                    this.uploadProgress = 0;
+                }
+            };
+            xhr.onerror = () => {
+                this.uploading = false; this.uploadProgress = 0;
+                this.$message.error('网络错误');
+            };
+            xhr.send(fd);
+        },
+
+        // ----- 场景列表 -----
+        fetchSceneList() {
+            fetch('/api/get_scenes')
+                .then(r => r.json())
+                .then(payload => {
+                    if (!payload.success || !Array.isArray(payload.scenes)) {
+                        throw new Error(payload.error || '场景接口返回异常');
+                    }
+                    // 把"小学语文"排在最前（演示默认项）
+                    this.sceneList = payload.scenes.sort((a, b) => {
+                        if (a === '小学语文') return -1;
+                        if (b === '小学语文') return 1;
+                        return 0;
+                    });
+                    if (this.sceneList.length) {
+                        this.activeScene = this.sceneList[0];
+                        this.onSceneChange(this.activeScene);
+                    }
+                })
+                .catch(err => {
+                    this.$message.error('加载场景失败：' + err.message);
+                });
+        },
+
+        onSceneChange(scene) {
+            if (!scene) return;
+            this.teacherSrc = `/static/demo/${scene}/${scene}-T视角.mp4`;
+            this.studentSrc = `/static/demo/${scene}/${scene}-S视角.mp4`;
+            this.rewindToStart();
+            // 加载错误兜底
+            this.$nextTick(() => {
+                const t = this.$refs.teacherCam, s = this.$refs.studentCam;
+                if (t) t.onerror = () => this.$message.error('教师视角加载失败');
+                if (s) s.onerror = () => this.$message.error('学生视角加载失败');
+            });
+        },
+
+        // ----- 播放控制（以 T 视角为主，S 视角同步跟随） -----
+        togglePlayback() {
+            const t = this.$refs.teacherCam, s = this.$refs.studentCam;
+            if (!t || !s) return;
+            if (this.isRolling) {
+                t.pause(); s.pause();
+            } else {
+                Promise.all([t.play(), s.play()]).catch(err => {
+                    console.error(err);
+                    this.$message.error('视频播放失败，请稍后重试');
+                    this.isRolling = false;
+                });
+            }
+            this.isRolling = !this.isRolling;
+        },
+
+        onPlayheadMove(e) {
+            // 仅基于 T 路反馈进度，S 路偏差 > 0.1s 时主动校正
+            if (e.target !== this.$refs.teacherCam) return;
+            this.playCursor = e.target.currentTime;
+            const s = this.$refs.studentCam;
+            if (s && Math.abs(s.currentTime - this.playCursor) > 0.1) {
+                s.currentTime = this.playCursor;
+            }
+        },
+
+        onMediaReady(e) {
+            this.totalDuration = e.target.duration || 0;
+        },
+
+        onSeekTo(val) {
+            const t = this.$refs.teacherCam, s = this.$refs.studentCam;
+            if (t) t.currentTime = val;
+            if (s) s.currentTime = val;
+        },
+
+        rewindToStart() {
+            this.isRolling = false;
+            this.playCursor = 0;
+            const t = this.$refs.teacherCam, s = this.$refs.studentCam;
+            if (t) { t.pause(); t.currentTime = 0; }
+            if (s) { s.pause(); s.currentTime = 0; }
+        },
+
+        // ----- 工具 -----
+        formatClock(secs) {
+            secs = Number(secs) || 0;
+            const m = String(Math.floor(secs / 60)).padStart(2, '0');
+            const s = String(Math.floor(secs % 60)).padStart(2, '0');
+            return `${m}:${s}`;
+        },
+
+        goToAnnotation() {
+            window.location.href = '/detection';
+        }
+    }
+});
+</script>
 </body>
-</html> 
+</html>

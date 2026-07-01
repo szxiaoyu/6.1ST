@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建班级 · 课堂行为分析平台</title>
+    <link href="/static/vendor/element-ui.css" rel="stylesheet">
+    <link href="/static/css/theme.css" rel="stylesheet">
+    <script src="/static/vendor/vue.min.js"></script>
+    <script src="/static/vendor/element-ui.js"></script>
+</head>
+<body>
+<div id="app" class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <span class="brand-dot"></span>
+            <span>课堂行为分析平台</span>
+        </div>
+        <h2>建立你的班级 🏫</h2>
+        <p class="auth-sub">每位老师只能创建一个班级，班级名全平台唯一</p>
+
+        <div class="auth-field">
+            <label>班级名（如「三年一班」）</label>
+            <input class="auth-input" v-model="name" placeholder="班级名称">
+        </div>
+        <div class="auth-field">
+            <label>年级（可选）</label>
+            <input class="auth-input" v-model="grade" placeholder="例如：三年级">
+        </div>
+
+        <div v-if="errorMsg" class="auth-error">⚠️ {{ errorMsg }}</div>
+
+        <div class="auth-actions">
+            <button class="btn btn--primary btn--lg" @click="doCreate" :disabled="loading">
+                {{ loading ? '创建中...' : '✓ 创建班级，开始使用' }}
+            </button>
+        </div>
+
+        <div class="auth-footer">
+            想换个账号？<a href="#" @click.prevent="doLogout">退出登录</a>
+        </div>
+    </div>
+</div>
+
+<script>
+new Vue({
+    el: '#app',
+    data() {
+        return {
+            name:     '',
+            grade:    '',
+            loading:  false,
+            errorMsg: '',
+        };
+    },
+    mounted() {
+        // 防止已经有班的老师误进入此页
+        fetch('/api/me', { credentials: 'include' })
+            .then(r => r.json())
+            .then(d => {
+                if (!d.success) { location.href = '/login'; return; }
+                if (d.user.role !== 'teacher') {
+                    this.$message.warning('仅老师可创建班级');
+                    setTimeout(() => location.href = '/sessions', 600);
+                    return;
+                }
+                if (d.user.class_id) {
+                    this.$message.info('您已创建过班级');
+                    setTimeout(() => location.href = '/video', 600);
+                }
+            });
+    },
+    methods: {
+        async doCreate() {
+            if (!this.name) {
+                this.errorMsg = '请填写班级名';
+                return;
+            }
+            this.loading = true;
+            this.errorMsg = '';
+            try {
+                const r = await fetch('/api/classes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ name: this.name, grade: this.grade }),
+                });
+                const data = await r.json();
+                if (!data.success) {
+                    this.errorMsg = data.error || '创建失败';
+                    return;
+                }
+                this.$message.success(`班级"${data.class.name}"创建成功`);
+                setTimeout(() => location.href = '/video', 600);
+            } catch (err) {
+                this.errorMsg = '网络错误：' + err.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+        async doLogout() {
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+            location.href = '/login';
+        }
+    }
+});
+</script>
+</body>
+</html>

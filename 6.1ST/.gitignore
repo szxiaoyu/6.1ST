@@ -49,9 +49,14 @@ Thumbs.db
 
 # Large files and models
 weights/
+static/weights/
 *.pt
 *.pth
 *.h5
+
+# Virtual environments
+.venv_mac/
+.venv/
 
 # Temporary files
 *.tmp

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史会话 · 课堂行为分析平台</title>
+    <link href="/static/vendor/element-ui.css" rel="stylesheet">
+    <link href="/static/css/theme.css" rel="stylesheet">
+    <script src="/static/vendor/vue.min.js"></script>
+    <script src="/static/vendor/element-ui.js"></script>
+    <style>
+        .session-card {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 16px;
+            padding: 18px 22px;
+            background: var(--surface);
+            border: 1px solid var(--line-soft);
+            border-radius: var(--r-md);
+            transition: all 0.3s var(--ease-out);
+            margin-bottom: 14px;
+        }
+        .session-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(15,157,143,0.25);
+            box-shadow: var(--shadow-hover);
+        }
+        .session-card .head {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+            font-size: 15.5px; font-weight: 700; color: var(--ink);
+        }
+        .session-card .meta {
+            display: flex; flex-wrap: wrap; gap: 14px; color: var(--ink-3);
+            font-size: 12.5px;
+        }
+        .session-card .meta span { display: inline-flex; align-items: center; gap: 4px; }
+        .mode-tag {
+            display: inline-flex; padding: 3px 10px;
+            border-radius: 999px; font-size: 12px; font-weight: 700;
+        }
+        .mode-tag.is-mix     { background: var(--brand-bg); color: var(--brand-deep); }
+        .mode-tag.is-teacher { background: rgba(255,184,77,0.16); color: #B87E15; }
+        .mode-tag.is-student { background: #FFEEE8; color: #C95A45; }
+        .session-card .actions {
+            display: flex; align-items: center;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+
+    <!-- 顶部导航 -->
+    <header class="top-bar">
+        <div class="brand-mark">
+            <span class="brand-dot"></span>
+            <span>课堂行为分析平台</span>
+        </div>
+        <nav class="nav-list">
+            <a v-if="me && me.role === 'teacher'" href="/video" class="nav-pill">📥 课例导入</a>
+            <a v-if="me && me.role === 'teacher'" href="/detection" class="nav-pill">🔍 行为标注</a>
+            <a v-if="me && me.role === 'teacher'" href="/analysis" class="nav-pill">📈 三视角分析</a>
+            <a href="/sessions" class="nav-pill is-active">📚 历史会话</a>
+        </nav>
+        <div class="user-chip" v-if="me">
+            <span class="avatar">{{ avatarLetter }}</span>
+            <span>{{ me.real_name || me.username }}</span>
+            <span v-if="me.class">· {{ me.class.name }}</span>
+            <button class="btn btn--ghost btn--sm" style="height:28px;margin-left:6px;"
+                    @click="doLogout">退出</button>
+        </div>
+    </header>
+
+    <main class="page-shell">
+
+        <section class="page-banner">
+            <div style="display:flex;align-items:flex-start;gap:18px;">
+                <div class="banner-emoji">📚</div>
+                <div>
+                    <h1>{{ me && me.class ? me.class.name : '我的班级' }} · 历史标注会话</h1>
+                    <p>本班所有完成的标注会话；点击「查看分析」可在分析页只读模式下打开图表。</p>
+                    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                        <span class="tag-chip">共 {{ sessions.length }} 条记录</span>
+                        <span class="tag-chip tag-chip--gold" v-if="me">{{ roleLabel }}</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel delay-1">
+            <div class="panel-head">
+                <span class="panel-title">会话列表</span>
+                <span class="panel-sub">按时间倒序</span>
+            </div>
+
+            <div v-if="loading" class="empty-block">
+                <div class="icon">⏳</div>
+                正在加载...
+            </div>
+            <div v-else-if="!sessions.length" class="empty-block">
+                <div class="icon">📭</div>
+                暂无标注会话<br>
+                <span v-if="me && me.role === 'teacher'" style="font-size:12.5px;color:var(--ink-faint);">
+                    去 <a href="/detection">行为标注</a> 完成后点「保存到班级」即可入库
+                </span>
+                <span v-else style="font-size:12.5px;color:var(--ink-faint);">
+                    等老师完成标注后即可在此查看
+                </span>
+            </div>
+
+            <div v-else>
+                <div v-for="s in sessions" :key="s.id" class="session-card">
+                    <div>
+                        <div class="head">
+                            🎬 {{ s.scene }}
+                            <span :class="['mode-tag', 'is-' + s.mode]">{{ modeLabel(s.mode) }}</span>
+                        </div>
+                        <div class="meta">
+                            <span>👤 {{ s.author_name || '未知' }}</span>
+                            <span>⏱ 切片 {{ s.clip_stride }} 秒</span>
+                            <span>📦 {{ s.clip_count }} 片</span>
+                            <span>🕒 {{ s.created_at }}</span>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn--primary btn--sm"
+                                @click="openAnalysis(s.id)">
+                            📈 查看分析
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script>
+new Vue({
+    el: '#app',
+    data() {
+        return {
+            me:       null,
+            sessions: [],
+            loading:  true,
+        };
+    },
+    computed: {
+        avatarLetter() {
+            const s = (this.me && (this.me.real_name || this.me.username)) || 'U';
+            return s.charAt(0).toUpperCase();
+        },
+        roleLabel() {
+            if (!this.me) return '';
+            return this.me.role === 'teacher' ? '老师视图' : '学生视图（只读）';
+        }
+    },
+    mounted() {
+        this.loadMe().then(() => this.loadSessions());
+    },
+    methods: {
+        loadMe() {
+            return fetch('/api/me', { credentials: 'include' })
+                .then(r => r.json())
+                .then(d => {
+                    if (!d.success) { location.href = '/login'; return; }
+                    this.me = d.user;
+                });
+        },
+        loadSessions() {
+            this.loading = true;
+            return fetch('/api/sessions', { credentials: 'include' })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success) this.sessions = d.sessions || [];
+                })
+                .finally(() => { this.loading = false; });
+        },
+        modeLabel(m) {
+            return ({ mix: '综合视角', teacher: '教师视角', student: '学生视角' })[m] || m;
+        },
+        openAnalysis(sid) {
+            location.href = `/analysis?session_id=${sid}`;
+        },
+        async doLogout() {
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+            location.href = '/login';
+        }
+    }
+});
+</script>
+</body>
+</html>
